@@ -1,0 +1,106 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useState } from 'react';
+import { expect, fn, screen, userEvent, within } from 'storybook/test';
+
+import type { Todo } from '@/entities/todo';
+
+import { TodoFormDialog } from './todo-form-dialog';
+
+const categories = [
+  { id: 1, name: '디자인' },
+  { id: 2, name: '학습' },
+  { id: 3, name: '개인' },
+];
+
+const editingTodo: Todo = {
+  id: 1,
+  title: '홈 화면 구성 다듬기',
+  status: 'OPEN',
+  priority: 'HIGH',
+  category: { id: 1, name: '디자인' },
+  dueDate: '2026-11-24',
+  estimatedMinutes: 25,
+  alarmTime: '10:30',
+};
+
+const meta = {
+  title: 'pages/todo/TodoFormDialog',
+  component: TodoFormDialog,
+  args: {
+    open: true,
+    onOpenChange: fn(),
+    categories,
+    onSubmit: fn(),
+  },
+  parameters: { layout: 'fullscreen' },
+  decorators: [
+    (Story) => (
+      <div className="h-[608px]">
+        <Story />
+      </div>
+    ),
+  ],
+  render: function Render(args) {
+    const [open, setOpen] = useState(args.open);
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>
+          열기
+        </button>
+        <TodoFormDialog
+          {...args}
+          open={open}
+          onOpenChange={(next) => {
+            setOpen(next);
+            args.onOpenChange(next);
+          }}
+        />
+      </>
+    );
+  },
+} satisfies Meta<typeof TodoFormDialog>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Create: Story = {
+  play: async () => {
+    const dialog = await screen.findByRole('dialog', { name: 'To-do 등록' });
+    await expect(within(dialog).getByRole('button', { name: '등록' })).toBeInTheDocument();
+  },
+};
+
+export const Edit: Story = {
+  args: { todo: editingTodo },
+  play: async () => {
+    const dialog = await screen.findByRole('dialog', { name: 'To-do 수정' });
+    const body = within(dialog);
+    await expect(body.getByRole('textbox', { name: /제목/ })).toHaveValue('홈 화면 구성 다듬기');
+    await expect(body.getByRole('button', { name: '저장' })).toBeInTheDocument();
+  },
+};
+
+// ✕ 버튼 → 닫힘
+export const CloseButton: Story = {
+  play: async ({ args }) => {
+    const dialog = await screen.findByRole('dialog', { name: 'To-do 등록' });
+    await userEvent.click(within(dialog).getByRole('button', { name: '닫기' }));
+    await expect(args.onOpenChange).toHaveBeenCalledWith(false);
+  },
+};
+
+// 제출 실패 → 다이얼로그가 열린 채로 남는다
+export const SubmitFailed: Story = {
+  args: {
+    todo: editingTodo,
+    onSubmit: fn(() => Promise.reject(new Error('network'))),
+  },
+  play: async ({ args }) => {
+    const dialog = await screen.findByRole('dialog', { name: 'To-do 수정' });
+    await userEvent.click(within(dialog).getByRole('button', { name: '저장' }));
+
+    await expect(args.onSubmit).toHaveBeenCalledOnce();
+    await expect(args.onOpenChange).not.toHaveBeenCalledWith(false);
+    await expect(screen.getByRole('dialog', { name: 'To-do 수정' })).toBeInTheDocument();
+  },
+};

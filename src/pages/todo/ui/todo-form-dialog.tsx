@@ -1,0 +1,57 @@
+import type { Todo } from '@/entities/todo';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  IconButton,
+} from '@/shared/ui';
+
+import { type TodoFormValues, toTodoFormValues } from '../model/todo-form';
+import { TodoForm } from './todo-form';
+
+export type TodoFormDialogProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  todo?: Todo | null;
+  categories: { id: number; name: string }[];
+  onSubmit: (values: TodoFormValues) => Promise<void> | void;
+};
+
+export function TodoFormDialog({
+  open,
+  onOpenChange,
+  todo,
+  categories,
+  onSubmit,
+}: TodoFormDialogProps) {
+  const mode = todo ? 'edit' : 'create';
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-[560px]" aria-describedby={undefined}>
+        <DialogHeader className="flex-row items-center justify-between">
+          <DialogTitle className="text-heading-3">
+            {mode === 'create' ? 'To-do 등록' : 'To-do 수정'}
+          </DialogTitle>
+          <DialogClose asChild>
+            <IconButton icon="close" aria-label="닫기" />
+          </DialogClose>
+        </DialogHeader>
+
+        <TodoForm
+          key={todo?.id ?? 'new'}
+          mode={mode}
+          categories={categories}
+          defaultValues={todo ? toTodoFormValues(todo) : undefined}
+          onCancel={() => onOpenChange(false)}
+          onSubmit={async (values) => {
+            await onSubmit(values);
+            onOpenChange(false);
+          }}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}

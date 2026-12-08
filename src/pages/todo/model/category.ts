@@ -1,0 +1,22 @@
+import z from 'zod';
+
+export type Category = {
+  id: number;
+  name: string;
+  todoCount: number;
+};
+
+export const CATEGORY_NAME_MAX_LENGTH = 10;
+
+export function createCategoryNameSchema(existingNames: string[]) {
+  return z.object({
+    name: z
+      .string()
+      .trim()
+      .min(1, '카테고리 이름을 입력해 주세요')
+      .max(CATEGORY_NAME_MAX_LENGTH, `${CATEGORY_NAME_MAX_LENGTH}자 이내로 입력해 주세요`)
+      .refine((name) => !existingNames.includes(name), '이미 있는 카테고리예요.'),
+  });
+}
+
+export type CategoryNameValues = z.infer<ReturnType<typeof createCategoryNameSchema>>;
