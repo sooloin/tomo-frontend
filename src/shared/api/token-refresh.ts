@@ -4,7 +4,12 @@ import { API_BASE_URL } from '@/shared/config';
 
 import { isApiError, toApiError } from './api-error';
 import type { ApiSuccessResponse } from './api-response';
-import { clearSession, getRefreshToken, setSession, useAuthSession } from './auth-session';
+import {
+  clearSession,
+  getRefreshToken,
+  replaceSessionTokens,
+  useAuthSession,
+} from './auth-session';
 
 type AuthRefreshResponse = {
   accessToken: string;
@@ -15,6 +20,8 @@ type AuthRefreshResponse = {
 };
 
 const REFRESH_LOCK_NAME = 'tomo-token-refresh';
+// 응답이 멈추면 진행 중인 재발급이 계속 남아 이후 요청이 전부 기다리게 되므로 끊는다.
+const REFRESH_TIMEOUT_MS = 10_000;
 
 // 이 코드가 오면 RT를 다시 써도 소용없으므로 세션을 끝낸다.
 const SESSION_ENDING_CODES = new Set(['INVALID_REFRESH_TOKEN', 'TOKEN_REFRESH_FORBIDDEN']);
@@ -41,6 +48,7 @@ function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
 
 async function requestNewTokens(): Promise<string> {
   // 락을 얻은 뒤에 읽어야 다른 탭이 방금 교체한 RT를 쓴다.
+  const { sessionId } = useAuthSession.getState();
   const refreshToken = getRefreshToken();
   if (!refreshToken) {
     clearSession();
@@ -51,15 +59,19 @@ async function requestNewTokens(): Promise<string> {
     const response = await axios.post<ApiSuccessResponse<AuthRefreshResponse>>(
       `${API_BASE_URL}/api/v1/auth/refresh`,
       undefined,
-      { headers: { Authorization: `Bearer ${refreshToken}` } },
+      { headers: { Authorization: `Bearer ${refreshToken}` }, timeout: REFRESH_TIMEOUT_MS },
     );
     const tokens = response.data.data;
     if (!tokens) throw new Error('재발급 응답에 토큰이 없습니다.');
-    setSession({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken });
+    // 재발급 중에 로그아웃·재로그인했다면 옛 세션 결과로 덮어쓰지 않는다.
+    if (!replaceSessionTokens(sessionId, tokens)) {
+      throw new Error('재발급 중에 세션이 바뀌어 결과를 버렸습니다.');
+    }
     return tokens.accessToken;
   } catch (error) {
     const apiError = toApiError(error);
-    if (apiError && SESSION_ENDING_CODES.has(apiError.code)) clearSession();
+    const sameSession = useAuthSession.getState().sessionId === sessionId;
+    if (apiError && SESSION_ENDING_CODES.has(apiError.code) && sameSession) clearSession();
     throw apiError ?? error;
   }
 }
