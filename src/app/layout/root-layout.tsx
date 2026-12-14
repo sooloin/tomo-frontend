@@ -1,4 +1,4 @@
-import { Outlet, useMatches, useNavigate } from 'react-router';
+import { Outlet, useLinkClickHandler, useMatches, useNavigate } from 'react-router';
 
 import { useAuthSession } from '@/shared/api';
 import { Footer } from '@/shared/ui';
@@ -12,6 +12,9 @@ export function RootLayout() {
   const matches = useMatches();
   const navigate = useNavigate();
   const inAuthFlow = matches.some((match) => isAuthFlowHandle(match.handle));
+  // 헤더 메뉴처럼 새로고침 없이 이동해야 메모리의 AT가 유지된다.
+  const handleTermsClick = useLinkClickHandler('/terms');
+  const handlePrivacyClick = useLinkClickHandler('/privacy');
 
   return (
     <>
@@ -29,7 +32,12 @@ export function RootLayout() {
       <main id="main" className="flex flex-1 flex-col">
         <Outlet />
       </main>
-      <Footer termsHref="/terms" privacyHref="/privacy" />
+      <Footer
+        termsHref="/terms"
+        privacyHref="/privacy"
+        onTermsClick={handleTermsClick}
+        onPrivacyClick={handlePrivacyClick}
+      />
     </>
   );
 }
