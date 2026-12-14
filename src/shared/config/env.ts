@@ -7,4 +7,5 @@ if (!apiBaseUrl) {
   );
 }
 
-export const API_BASE_URL = apiBaseUrl;
+// 주소 끝에 /가 붙어 있으면 요청 주소가 //api/v1이 되어 서버가 400으로 막는다.
+export const API_BASE_URL = apiBaseUrl.replace(/\/+$/, '');
