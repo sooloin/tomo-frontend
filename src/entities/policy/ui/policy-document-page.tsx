@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+
 import { Icon } from '@/shared/ui';
 
 import {
@@ -14,6 +16,12 @@ export type PolicyDocumentPageProps = {
 /** 이용약관·개인정보 처리방침 공개 페이지의 본문 영역(제목·시행일·목차·본문). */
 export function PolicyDocumentPage({ document }: PolicyDocumentPageProps) {
   const effectiveNotice = formatPolicyEffectiveNotice(document);
+
+  // 앱 안에서 이동하면 브라우저가 이전 화면의 스크롤 위치를 그대로 둔다.
+  // 약관은 처음부터 읽도록 맨 위에서 연다. 조항 주소(#)로 들어온 경우만 그 위치를 둔다.
+  useEffect(() => {
+    if (!window.location.hash) window.scrollTo(0, 0);
+  }, [document]);
 
   return (
     <div className="mx-auto flex w-full max-w-content flex-col gap-24 pt-48 pb-[96px]">
