@@ -84,6 +84,9 @@ export function useSocialLoginCallback(provider: OAuthProvider) {
     if (!request) {
       request = completeSocialLogin(provider, new URLSearchParams(searchParams));
       callbackRequests.set(callbackKey, request);
+      // 인가 코드가 주소창·방문 기록에 남지 않게 쿼리를 지운다.
+      // 라우터를 거치면 searchParams가 바뀌어 effect가 다시 돌므로 history를 직접 바꾼다.
+      window.history.replaceState(window.history.state, '', window.location.pathname);
     }
 
     let active = true;

@@ -78,11 +78,19 @@ export async function startSocialLogin(provider: OAuthProvider) {
   window.location.assign(url);
 }
 
-// 꺼내면서 바로 지운다. 같은 state·코드로 두 번 교환하지 않게 하기 위해서다.
-function takePendingRequest(): PendingOAuthRequest | null {
+// 저장된 로그인 요청을 읽는다. 형식이 깨졌거나 시간이 지난 값은 쓸 수 없으니 지운다.
+function readPendingRequest(): PendingOAuthRequest | null {
   const raw = sessionStorage.getItem(PENDING_REQUEST_KEY);
-  sessionStorage.removeItem(PENDING_REQUEST_KEY);
   if (!raw) return null;
+  const request = parsePendingRequest(raw);
+  if (!request || request.expiresAt <= Date.now()) {
+    sessionStorage.removeItem(PENDING_REQUEST_KEY);
+    return null;
+  }
+  return request;
+}
+
+function parsePendingRequest(raw: string): PendingOAuthRequest | null {
   try {
     const value = JSON.parse(raw) as Partial<PendingOAuthRequest>;
     if (
@@ -95,7 +103,7 @@ function takePendingRequest(): PendingOAuthRequest | null {
     }
     return null;
   } catch {
-    // 직접 고치는 등 형식이 깨진 값은 없는 것으로 본다. 위에서 이미 지웠다.
+    // 직접 고치는 등 형식이 깨진 값은 없는 것으로 본다. 호출하는 쪽이 지운다.
     return null;
   }
 }
@@ -105,25 +113,22 @@ function takePendingRequest(): PendingOAuthRequest | null {
  * 취소·state 불일치·제공자 오류면 `OAuthCallbackError`를 던진다.
  */
 export function readOAuthCallback(provider: OAuthProvider, searchParams: URLSearchParams) {
-  const pending = takePendingRequest();
+  const pending = readPendingRequest();
+  const state = searchParams.get('state');
+  // state가 다른 콜백은 이 탭의 로그인과 상관없으므로, 저장된 요청을 지우지 않는다.
+  // 위조된 콜백 하나 때문에 진행 중인 로그인이 깨지지 않게 하기 위해서다.
+  if (!pending || pending.provider !== provider || !state || state !== pending.state) {
+    throw new OAuthCallbackError('STATE_MISMATCH');
+  }
+  // 맞는 콜백이면 결과와 상관없이 바로 지운다. 같은 state·코드로 두 번 교환하지 않게 하기 위해서다.
+  sessionStorage.removeItem(PENDING_REQUEST_KEY);
 
-  // Google·Kakao 모두 사용자가 동의를 취소하면 error=access_denied로 돌려보낸다.
+  // Google·Kakao 모두 사용자가 동의를 취소하면 state와 함께 error=access_denied로 돌려보낸다.
   const providerError = searchParams.get('error');
   if (providerError) {
     throw new OAuthCallbackError(
       providerError === 'access_denied' ? 'CANCELLED' : 'PROVIDER_ERROR',
     );
-  }
-
-  const state = searchParams.get('state');
-  if (
-    !pending ||
-    pending.provider !== provider ||
-    pending.expiresAt <= Date.now() ||
-    !state ||
-    state !== pending.state
-  ) {
-    throw new OAuthCallbackError('STATE_MISMATCH');
   }
 
   const authorizationCode = searchParams.get('code');
