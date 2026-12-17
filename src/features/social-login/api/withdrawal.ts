@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
+import { useNotificationStore } from '@/entities/notification';
 import { apiClient, clearSession, isApiError, useAuthSession } from '@/shared/api';
 
 import { OAuthCallbackError, type OAuthProvider, readOAuthCallback } from '../model/oauth-request';
@@ -21,6 +22,7 @@ async function withdraw(provider: OAuthProvider, callbackParams: URLSearchParams
   }
   // 서버가 모든 로그인 세션을 지웠으므로 이 기기의 토큰·쿼리 캐시도 지운다.
   clearSession();
+  useNotificationStore.getState().reset();
 }
 
 function toFailure(error: unknown): WithdrawalFailure {

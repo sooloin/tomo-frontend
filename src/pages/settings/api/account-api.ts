@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { useNotificationStore } from '@/entities/notification';
 import { myProfileQueryKey } from '@/entities/user';
 import { apiClient, clearSession } from '@/shared/api';
 
@@ -30,6 +31,7 @@ async function logout() {
   } finally {
     // 서버 응답과 상관없이 이 기기의 토큰은 지운다. 세션 번호가 바뀌어 쿼리 캐시도 함께 비워진다.
     clearSession();
+    useNotificationStore.getState().reset();
   }
 }
 
