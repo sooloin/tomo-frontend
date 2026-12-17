@@ -60,7 +60,14 @@ export function useWithdrawalCallback(provider: OAuthProvider) {
     if (!request) {
       request =
         status === 'authenticated'
-          ? withdraw(provider, new URLSearchParams(searchParams)).then(() => null, toFailure)
+          ? withdraw(provider, new URLSearchParams(searchParams)).then(
+              () => null,
+              // 요청 중에 RT까지 폐기돼 세션이 끝났으면(이미 탈퇴한 토큰 등) 설정 화면으로 돌아갈 수 없다.
+              (error: unknown) =>
+                useAuthSession.getState().status === 'authenticated'
+                  ? toFailure(error)
+                  : 'NOT_AUTHENTICATED',
+            )
           : Promise.resolve('NOT_AUTHENTICATED');
       callbackRequests.set(callbackKey, request);
       // 인가 코드가 주소창·방문 기록에 남지 않게 쿼리를 지운다.
