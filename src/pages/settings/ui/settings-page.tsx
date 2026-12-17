@@ -50,7 +50,8 @@ export function SettingsPage({ section }: SettingsPageProps) {
         section={section === 'WITHDRAWAL' ? 'PROFILE' : section}
         onSectionChange={(next) => void navigate(SECTION_PATH[next])}
         onLogout={() => setLogoutOpen(true)}
-        className="w-[232px] shrink-0"
+        // 약관처럼 긴 화면을 스크롤해도 다른 설정으로 바로 옮겨 갈 수 있게 붙여 둔다.
+        className="sticky top-24 w-[232px] shrink-0"
       />
       <div className="min-w-0 flex-1">
         <SectionContent section={section} />
