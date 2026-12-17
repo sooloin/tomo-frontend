@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router';
 
-import { ConfirmDialog, toast } from '@/shared/ui';
+import { ConfirmDialog } from '@/shared/ui';
 
 import { useLogout } from '../api/account-api';
 
@@ -14,13 +14,15 @@ export function LogoutDialog({ open, onOpenChange }: LogoutDialogProps) {
   const logout = useLogout();
 
   // 서버 요청이 실패해도 이 기기의 토큰은 지워져 비로그인 상태가 되므로 로그인 화면으로 보낸다.
+  // 안내는 탈퇴 완료처럼 로그인 화면이 한 번만 보여 준다.
   const handleConfirm = async () => {
+    let notice = '로그아웃했어요';
     try {
       await logout.mutateAsync();
     } catch {
-      toast('이 기기에서는 로그아웃했지만 서버에 알리지 못했어요', { icon: 'info' });
+      notice = '이 기기에서는 로그아웃했지만 서버에 알리지 못했어요';
     }
-    await navigate('/login', { replace: true });
+    await navigate('/login', { replace: true, state: { notice } });
   };
 
   return (
