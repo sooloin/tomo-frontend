@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { myProfileQueryKey } from '@/entities/user';
-import { apiClient, clearSession, isApiError } from '@/shared/api';
+import { apiClient, clearSession } from '@/shared/api';
 
-import type { UpdateProfileRequest, WithdrawRequest } from '../model/account';
+import type { UpdateProfileRequest } from '../model/account';
 
 // 사진을 올리는 요청은 기본 15초로는 모자랄 수 있다.
 const UPDATE_PROFILE_TIMEOUT_MS = 60_000;
@@ -33,21 +33,6 @@ async function logout() {
   }
 }
 
-async function withdraw(request: WithdrawRequest) {
-  const body =
-    request.provider === 'google'
-      ? { authorizationCode: request.authorizationCode, codeVerifier: request.codeVerifier }
-      : { authorizationCode: request.authorizationCode };
-  try {
-    await apiClient.post('/users/me/withdrawal', body);
-  } catch (error) {
-    // 이미 탈퇴한 계정이면 남은 토큰도 쓸 수 없으므로 성공과 같이 정리한다.
-    if (!isApiError(error) || error.code !== 'ACCOUNT_ALREADY_WITHDRAWN') throw error;
-  }
-  // 서버가 모든 로그인 세션을 지웠으므로 이 기기의 토큰·쿼리 캐시도 지운다.
-  clearSession();
-}
-
 /**
  * 닉네임·프로필 사진 변경, 기본 이미지로 되돌리기.
  * 성공하면 GET /users/me를 다시 받아 헤더 등에 바로 반영한다.
@@ -69,15 +54,4 @@ export function useUpdateProfile() {
  */
 export function useLogout() {
   return useMutation({ mutationFn: logout });
-}
-
-/**
- * 회원 탈퇴. 성공하면 토큰·쿼리 캐시가 지워져 비로그인 상태가 된다.
- * 인가 코드는 한 번만 쓸 수 있어서, 실패하면 본인 확인부터 다시 해야 한다.
- * - 403 ACCOUNT_DELETION_FORBIDDEN: 본인 확인 실패, 다른 소셜 계정 또는 탈퇴할 수 없는 계정
- * - 409 CONCURRENT_REQUEST_CONFLICT: 같은 회원의 동시 탈퇴 요청
- * - 500: 외부 연결 해제 실패 또는 서버 오류
- */
-export function useWithdraw() {
-  return useMutation({ mutationFn: withdraw });
 }
