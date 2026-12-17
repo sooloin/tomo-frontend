@@ -135,12 +135,15 @@ function parsePendingRequest(raw: string): PendingOAuthRequest | null {
 /**
  * 콜백이 어떤 목적으로 시작한 요청인지 본다. 저장된 요청을 지우지 않는다.
  * 이 탭에서 시작한 요청과 state가 맞지 않으면 null.
+ * 시간이 지난 요청도 목적은 알려 준다. 탈퇴로 시작했는데 늦게 돌아온 경우,
+ * 로그인 콜백으로 넘어가 아무 안내 없이 홈으로 가지 않고 탈퇴 실패로 안내하기 위해서다.
  */
 export function peekOAuthPurpose(
   provider: OAuthProvider,
   searchParams: URLSearchParams,
 ): OAuthPurpose | null {
-  const pending = readPendingRequest();
+  const raw = sessionStorage.getItem(PENDING_REQUEST_KEY);
+  const pending = raw ? parsePendingRequest(raw) : null;
   const state = searchParams.get('state');
   if (!pending || pending.provider !== provider || !state || state !== pending.state) return null;
   return pending.purpose;
