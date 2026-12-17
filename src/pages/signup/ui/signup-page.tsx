@@ -86,7 +86,7 @@ export function SignupPage() {
     document: PolicyDocument;
     open: boolean;
   } | null>(null);
-  // 가입 응답으로 알게 된 닉네임 문제. 닉네임을 바꾸면 더는 맞지 않으므로 닉네임과 같이 둔다.
+  // 가입 응답으로 알게 된 닉네임 문제. 그 닉네임에 머무는 동안만 쓴다.
   const [rejected, setRejected] = useState<{ nickname: string; status: NicknameStatus } | null>(
     null,
   );
@@ -172,7 +172,12 @@ export function SignupPage() {
         <Input
           label={<RequiredLabel>닉네임</RequiredLabel>}
           value={nicknameInput}
-          onChange={(event) => setNicknameInput(event.target.value)}
+          onChange={(event) => {
+            const next = event.target.value;
+            setNicknameInput(next);
+            // 다른 닉네임으로 바꾸면 가입 응답의 거부를 지운다. 돌아오면 다시 확인한 결과를 쓴다.
+            if (rejected && normalizeNickname(next) !== rejected.nickname) setRejected(null);
+          }}
           status={nicknameField.status}
           helper={nicknameField.helper}
           disabled={isSubmitting}
