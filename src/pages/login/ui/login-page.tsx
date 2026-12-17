@@ -35,11 +35,9 @@ export function LoginPage() {
     setPendingProvider(provider);
     try {
       await startSocialLogin(provider);
-    } catch (error) {
+    } catch {
       setPendingProvider(null);
       toast('로그인을 시작하지 못했어요. 잠시 후 다시 시도해 주세요', { icon: 'info' });
-      // 환경 변수 누락처럼 개발 중에 고칠 원인은 콘솔에서 확인할 수 있게 남긴다.
-      console.error(error);
     }
   };
 
