@@ -1,6 +1,6 @@
 import type { PolicyDocument } from './policy-document';
 
-// 노션 서비스 정책 1.0.2 「TOMO 개인정보 수집·이용 동의 안내」 원문
+// 노션 서비스 정책 1.0.2 폴더의 「TOMO 개인정보 수집·이용 동의 안내」(문서 버전 1.0.0) 원문
 export const PRIVACY_CONSENT_DOCUMENT: PolicyDocument = {
   title: '개인정보 수집·이용 동의 안내',
   version: '1.0.0',
@@ -131,7 +131,7 @@ export const PRIVACY_CONSENT_DOCUMENT: PolicyDocument = {
   ],
 };
 
-// 노션 서비스 정책 1.0.2 「TOMO 만 14세 이상 확인 안내」 원문
+// 노션 서비스 정책 1.0.2 폴더의 「TOMO 만 14세 이상 확인 안내」(문서 버전 1.0.0) 원문
 export const AGE_CHECK_DOCUMENT: PolicyDocument = {
   title: '만 14세 이상 확인 안내',
   version: '1.0.0',

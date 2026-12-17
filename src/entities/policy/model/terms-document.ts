@@ -1,6 +1,6 @@
 import type { PolicyDocument } from './policy-document';
 
-// 노션 서비스 정책 1.0.2 「TOMO 서비스 이용약관」 원문
+// 노션 서비스 정책 1.0.2 폴더의 「TOMO 서비스 이용약관」(문서 버전 1.0.0) 원문
 export const TERMS_DOCUMENT: PolicyDocument = {
   title: '이용약관',
   version: '1.0.0',

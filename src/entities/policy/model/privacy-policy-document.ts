@@ -1,6 +1,6 @@
 import type { PolicyDocument } from './policy-document';
 
-// 노션 서비스 정책 1.0.1 「TOMO 개인정보처리방침」 원문. 아직 시행일이 정해지지 않았다.
+// 노션 서비스 정책 1.0.1 폴더의 「TOMO 개인정보처리방침」(문서 버전 1.0.0) 원문. 아직 시행일이 정해지지 않았다.
 export const PRIVACY_POLICY_DOCUMENT: PolicyDocument = {
   title: '개인정보 처리방침',
   version: '1.0.0',
