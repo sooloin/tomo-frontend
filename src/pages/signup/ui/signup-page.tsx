@@ -62,6 +62,9 @@ function getNicknameField(nickname: string, status: NicknameStatus | null) {
       helper: '사용할 수 없는 닉네임이에요. 다른 닉네임을 입력해 주세요.',
     } as const;
   }
+  if (status === 'checking') {
+    return { status: 'default', helper: `확인하는 중이에요. ${NICKNAME_RULE}` } as const;
+  }
   return { status: 'default', helper: NICKNAME_RULE } as const;
 }
 
