@@ -50,7 +50,7 @@ export function ProfilePhoto({
           aria-label={src ? '사진 삭제' : '사진 추가'}
           disabled={uploading}
           onClick={src ? onRemove : () => inputRef.current?.click()}
-          className="absolute -right-4 bottom-0 size-32 shadow-card [&_svg]:size-16"
+          className="absolute -right-4 bottom-0 size-32 shadow-card"
         />
       </div>
       <div className="flex flex-col gap-8">
