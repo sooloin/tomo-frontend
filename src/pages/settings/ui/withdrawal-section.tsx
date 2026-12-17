@@ -5,10 +5,10 @@ import { type SocialProvider, useMyProfile } from '@/entities/user';
 import { type OAuthProvider, startWithdrawalReauth } from '@/features/social-login';
 import { AgreementRow, Banner, Button, Card, toast } from '@/shared/ui';
 
+import { PROVIDER_LABEL } from '../model/account';
 import { ProfileCardSkeleton, ProfileLoadError } from './profile-load-state';
 
 const OAUTH_PROVIDER: Record<SocialProvider, OAuthProvider> = { GOOGLE: 'google', KAKAO: 'kakao' };
-const PROVIDER_LABEL: Record<SocialProvider, string> = { GOOGLE: 'Google', KAKAO: '카카오' };
 
 // 서버가 탈퇴할 때 지우는 범위(POST /users/me/withdrawal). 따로 보관하는 정보는 없다.
 const DELETED_ITEMS = [

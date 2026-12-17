@@ -16,10 +16,10 @@ import { cn } from '@/shared/lib';
 import { Button, Card, Input, toast } from '@/shared/ui';
 
 import { useUpdateProfile } from '../api/account-api';
+import { PROVIDER_LABEL } from '../model/account';
 import { ProfileCardSkeleton, ProfileLoadError } from './profile-load-state';
 
 const NICKNAME_RULE = '2~12자, 한글·영문·숫자만 쓸 수 있어요.';
-const PROVIDER_LABEL: Record<SocialProvider, string> = { GOOGLE: 'Google', KAKAO: '카카오' };
 const PROVIDER_LOGO: Record<SocialProvider, string> = {
   GOOGLE: googleLogoUrl,
   KAKAO: kakaoLogoUrl,
