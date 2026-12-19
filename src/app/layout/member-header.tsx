@@ -13,7 +13,7 @@ import {
   useReadNotification,
 } from '@/entities/notification';
 import { type SocialProvider, useMyProfile } from '@/entities/user';
-import { useStartFocusSession } from '@/features/focus-session';
+import { useActiveFocusSession, useStartFocusSession } from '@/features/focus-session';
 import { LogoutDialog } from '@/pages/settings';
 import { isApiError } from '@/shared/api';
 import { toast } from '@/shared/ui';
@@ -52,6 +52,7 @@ export function MemberHeader() {
   const readNotification = useReadNotification();
   const readAllNotifications = useReadAllNotifications();
   const startFocusSession = useStartFocusSession();
+  const activeFocusSession = useActiveFocusSession();
   const [logoutOpen, setLogoutOpen] = useState(false);
 
   useEffect(() => {
@@ -77,8 +78,13 @@ export function MemberHeader() {
       },
     );
 
+  // 서버 값만 믿으면 세션을 막 시작했을 때나 서버가 false로 줄 때 집중 중에도 To-do 알림이 뜬다.
+  // 화면이 이미 알고 있는 진행 중 세션도 같이 본다.
   useNewNotification((notification, { focusing }) =>
-    notify(notification, { focusing, onStart: () => startFocus(notification) }),
+    notify(notification, {
+      focusing: focusing || !!activeFocusSession.data?.session,
+      onStart: () => startFocus(notification),
+    }),
   );
 
   const readFailed = () =>
