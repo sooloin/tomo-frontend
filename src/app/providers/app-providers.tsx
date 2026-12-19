@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useState } from 'react';
 
-import { AlertToaster } from '@/entities/notification';
+import { AlertToaster, dismissAlertToasts } from '@/entities/notification';
 import { clearLostFocusSession } from '@/features/focus-session';
 import { useAuthSession } from '@/shared/api';
 import { Toaster } from '@/shared/ui';
@@ -17,6 +17,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
         if (state.sessionId === previous.sessionId) return;
         queryClient.getMutationCache().clear();
         clearLostFocusSession();
+        dismissAlertToasts();
         // 로그아웃이면 지우기만 한다. 이 시점엔 화면이 아직 로그인 상태로 그려져 있어서
         // 다시 받으면 토큰 없는 요청이 나간다.
         if (state.status !== 'authenticated') {

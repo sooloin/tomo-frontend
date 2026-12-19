@@ -4,7 +4,7 @@ import { expect, fn, screen, userEvent, waitFor } from 'storybook/test';
 import { Button } from '@/shared/ui';
 
 import type { Notification } from '../model/notification';
-import { alertToast } from './alert-toast';
+import { alertToast, dismissAlertToasts } from './alert-toast';
 import { AlertToaster } from './alert-toaster';
 import { notify } from './notify';
 
@@ -100,5 +100,26 @@ export const Stacked: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole('button', { name: '일정 알림 2개' }));
     await waitFor(() => expect(screen.getAllByRole('status')).toHaveLength(2));
+  },
+};
+
+export const DismissOnSessionChange: Story = {
+  render: () => (
+    <div className="p-24">
+      <AlertToaster />
+    </div>
+  ),
+  play: async () => {
+    alertToast('디자인 컨셉 정리 예정 시간이에요.', { onStart });
+    alertToast('11월 27일 02:00~04:00 서비스 점검이 있어요.', { important: true, onStart });
+    await screen.findByRole('alert');
+
+    // 로그아웃·계정 전환 때 AppProviders가 부르는 것과 같다.
+    dismissAlertToasts();
+
+    await waitFor(() => {
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
   },
 };
