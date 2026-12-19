@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 import {
@@ -13,7 +13,11 @@ import {
   useReadNotification,
 } from '@/entities/notification';
 import { type SocialProvider, useMyProfile } from '@/entities/user';
-import { useActiveFocusSession, useStartFocusSession } from '@/features/focus-session';
+import {
+  DEFAULT_FOCUS_SETTING,
+  useActiveFocusSession,
+  useStartFocusSession,
+} from '@/features/focus-session';
 import { LogoutDialog } from '@/pages/settings';
 import { isApiError } from '@/shared/api';
 import { toast } from '@/shared/ui';
@@ -30,9 +34,6 @@ const MENUS = [
 
 // 헤더 알림 패널에는 최신 알림 3개만 보여 준다(피그마 IA-046 패널).
 const RECENT_NOTIFICATION_COUNT = 3;
-
-// 알림의 "바로 집중 시작"은 설정 화면을 거치지 않고 집중 시작 화면의 기본값으로 바로 시작한다.
-const QUICK_START_SETTING = { focusMinutes: 25, breakMinutes: 5, repeatCount: 4 };
 
 const PROVIDER_LABEL: Record<SocialProvider, string> = { GOOGLE: 'Google', KAKAO: '카카오' };
 
@@ -65,10 +66,18 @@ export function MemberHeader() {
     if (notificationsFailed) toast('알림을 불러오지 못했어요', { icon: 'info' });
   }, [notificationsFailed]);
 
-  const startFocus = (notification: Notification) =>
+  // 알림창 버튼은 띄울 때의 함수를 들고 있어 isPending이 갱신되지 않는다. 더블클릭으로 두 번 보내지 않게 ref로 막는다.
+  const startingFocus = useRef(false);
+  // 알림의 "바로 집중 시작"은 설정 화면을 거치지 않고 집중 시작 화면의 기본값으로 바로 시작한다.
+  const startFocus = (notification: Notification) => {
+    if (startingFocus.current) return;
+    startingFocus.current = true;
     startFocusSession.mutate(
-      { ...QUICK_START_SETTING, todoId: notification.todoId },
+      { ...DEFAULT_FOCUS_SETTING, todoId: notification.todoId },
       {
+        onSettled: () => {
+          startingFocus.current = false;
+        },
         onSuccess: () => void navigate('/focus'),
         onError: (error) =>
           toast(
@@ -79,6 +88,7 @@ export function MemberHeader() {
           ),
       },
     );
+  };
 
   // 서버 값만 믿으면 세션을 막 시작했을 때나 서버가 false로 줄 때 집중 중에도 To-do 알림이 뜬다.
   // 화면이 이미 알고 있는 진행 중 세션도 같이 본다.
