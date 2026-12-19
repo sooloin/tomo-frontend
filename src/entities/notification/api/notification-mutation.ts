@@ -7,27 +7,33 @@ import { notificationQueryKeys } from './notification-query';
 
 type Snapshot = [readonly unknown[], NotificationListPage | undefined][];
 
+type ReadScope = { notificationId: number } | 'all';
+
 /**
  * 읽음 처리를 누르자마자 받아 둔 목록에 반영하고, 되돌릴 수 있게 이전 목록을 돌려준다.
  * 안 읽음 필터(read=false)로 받은 목록에서는 읽은 알림을 빼고 안 읽은 개수도 줄인다.
+ * 개수(totalElements)는 받아 둔 행이 아니라 전체 알림 기준이라 범위로 계산한다.
+ * 모두 읽음이면 0, 하나면 그 알림이 안 읽은 상태였을 때만 1을 뺀다.
  */
-async function markReadInCache(
-  queryClient: QueryClient,
-  isTarget: (item: Notification) => boolean,
-): Promise<Snapshot> {
+async function markReadInCache(queryClient: QueryClient, scope: ReadScope): Promise<Snapshot> {
   await queryClient.cancelQueries({ queryKey: notificationQueryKeys.all });
   const snapshot = queryClient.getQueriesData<NotificationListPage>({
     queryKey: notificationQueryKeys.all,
   });
+  const isTarget = (item: Notification) =>
+    scope === 'all' ? !item.read : item.notificationId === scope.notificationId;
+  const wasUnread =
+    scope !== 'all' &&
+    snapshot.some(([, page]) => page?.notification.some((item) => isTarget(item) && !item.read));
+
   for (const [queryKey, page] of snapshot) {
     if (!page) continue;
     const params = queryKey[2] as { read?: boolean } | undefined;
     if (params?.read === false) {
-      const readCount = page.notification.filter(isTarget).length;
       queryClient.setQueryData<NotificationListPage>(queryKey, {
         ...page,
         notification: page.notification.filter((item) => !isTarget(item)),
-        totalElements: Math.max(0, page.totalElements - readCount),
+        totalElements: scope === 'all' ? 0 : Math.max(0, page.totalElements - (wasUnread ? 1 : 0)),
       });
     } else {
       queryClient.setQueryData<NotificationListPage>(queryKey, {
@@ -57,8 +63,7 @@ export function useReadNotification() {
     mutationFn: async (notificationId: number) => {
       await apiClient.patch(`/notifications/${notificationId}/read`);
     },
-    onMutate: (notificationId) =>
-      markReadInCache(queryClient, (item) => item.notificationId === notificationId),
+    onMutate: (notificationId) => markReadInCache(queryClient, { notificationId }),
     onError: (_error, _notificationId, snapshot) => restore(queryClient, snapshot),
     onSettled: () => refetchNotifications(queryClient),
   });
@@ -70,7 +75,7 @@ export function useReadAllNotifications() {
     mutationFn: async () => {
       await apiClient.patch('/notifications/read-all');
     },
-    onMutate: () => markReadInCache(queryClient, (item) => !item.read),
+    onMutate: () => markReadInCache(queryClient, 'all'),
     onError: (_error, _variables, snapshot) => restore(queryClient, snapshot),
     onSettled: () => refetchNotifications(queryClient),
   });

@@ -59,9 +59,11 @@ export function MemberHeader() {
     if (isError) toast('프로필 정보를 불러오지 못했어요', { icon: 'info' });
   }, [isError]);
 
+  // 새 알림 확인(안 읽은 알림 조회)만 실패해도 새 알림을 못 받으니 같이 알린다.
+  const notificationsFailed = recent.isError || unread.isError;
   useEffect(() => {
-    if (recent.isError) toast('알림을 불러오지 못했어요', { icon: 'info' });
-  }, [recent.isError]);
+    if (notificationsFailed) toast('알림을 불러오지 못했어요', { icon: 'info' });
+  }, [notificationsFailed]);
 
   const startFocus = (notification: Notification) =>
     startFocusSession.mutate(
