@@ -1,9 +1,21 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
-import { NotificationItem, useNotificationStore } from '@/entities/notification';
+import {
+  formatNotificationTime,
+  type Notification,
+  NotificationItem,
+  notify,
+  useLatestUnreadNotification,
+  useNewNotification,
+  useNotifications,
+  useReadAllNotifications,
+  useReadNotification,
+} from '@/entities/notification';
 import { type SocialProvider, useMyProfile } from '@/entities/user';
+import { useStartFocusSession } from '@/features/focus-session';
 import { LogoutDialog } from '@/pages/settings';
+import { isApiError } from '@/shared/api';
 import { toast } from '@/shared/ui';
 
 import { Header, type HeaderMenu } from './header';
@@ -15,6 +27,12 @@ const MENUS = [
   { label: '기록', href: '/records', paths: ['/records'] },
   { label: '통계', href: '/stats', paths: ['/stats'] },
 ];
+
+// 헤더 알림 패널에는 최신 알림 3개만 보여 준다(피그마 IA-046 패널).
+const RECENT_NOTIFICATION_COUNT = 3;
+
+// 알림의 "바로 집중 시작"은 설정 화면을 거치지 않고 집중 시작 화면의 기본값으로 바로 시작한다.
+const QUICK_START_SETTING = { focusMinutes: 25, breakMinutes: 5, repeatCount: 4 };
 
 const PROVIDER_LABEL: Record<SocialProvider, string> = { GOOGLE: 'Google', KAKAO: '카카오' };
 
@@ -29,12 +47,42 @@ export function MemberHeader() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { data: profile, isPending, isError } = useMyProfile();
-  const { notifications, markRead, markAllRead } = useNotificationStore();
+  const recent = useNotifications({ page: 0, size: RECENT_NOTIFICATION_COUNT });
+  const unread = useLatestUnreadNotification();
+  const readNotification = useReadNotification();
+  const readAllNotifications = useReadAllNotifications();
+  const startFocusSession = useStartFocusSession();
   const [logoutOpen, setLogoutOpen] = useState(false);
 
   useEffect(() => {
     if (isError) toast('프로필 정보를 불러오지 못했어요', { icon: 'info' });
   }, [isError]);
+
+  useEffect(() => {
+    if (recent.isError) toast('알림을 불러오지 못했어요', { icon: 'info' });
+  }, [recent.isError]);
+
+  const startFocus = (notification: Notification) =>
+    startFocusSession.mutate(
+      { ...QUICK_START_SETTING, todoId: notification.todoId },
+      {
+        onSuccess: () => void navigate('/focus'),
+        onError: (error) =>
+          toast(
+            isApiError(error) && error.code === 'FOCUS_SESSION_ALREADY_ACTIVE'
+              ? '이미 진행 중인 집중이 있어요'
+              : '집중을 시작하지 못했어요. 다시 시도해 주세요',
+            { icon: 'info' },
+          ),
+      },
+    );
+
+  useNewNotification((notification, { focusing }) =>
+    notify(notification, { focusing, onStart: () => startFocus(notification) }),
+  );
+
+  const readFailed = () =>
+    toast('알림을 읽음 처리하지 못했어요. 다시 시도해 주세요', { icon: 'info' });
 
   const menus: HeaderMenu[] = MENUS.map(({ label, href, paths }) => ({
     label,
@@ -55,18 +103,18 @@ export function MemberHeader() {
         profileLoading={isPending}
         account={account}
         avatarSrc={profile?.profileImageUrl}
-        hasUnread={notifications.some((item) => !item.read)}
-        notifications={notifications.map((item) => (
+        hasUnread={!!unread.data && unread.data.totalElements > 0}
+        notifications={recent.data?.notification.map((item) => (
           <NotificationItem
-            key={item.id}
-            type={item.type}
+            key={item.notificationId}
+            type={item.type === 'TODO' ? 'todo' : 'system'}
             state={item.read ? 'read' : 'unread'}
-            message={item.message}
-            time={item.time}
-            onClick={() => markRead(item.id)}
+            message={item.body}
+            time={formatNotificationTime(item.createdAt)}
+            onClick={() => readNotification.mutate(item.notificationId, { onError: readFailed })}
           />
         ))}
-        onReadAll={markAllRead}
+        onReadAll={() => readAllNotifications.mutate(undefined, { onError: readFailed })}
         onViewAll={() => navigate('/notifications')}
         onProfile={() => navigate('/settings/profile')}
         onNotificationSettings={() => navigate('/settings/notifications')}
