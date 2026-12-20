@@ -6,6 +6,8 @@ import { Icon } from '@/shared/ui';
 
 export const NotificationPanel = PopoverPrimitive.Root;
 export const NotificationPanelTrigger = PopoverPrimitive.Trigger;
+// 알림을 눌러 다른 화면으로 옮겨 갈 때 패널을 닫는다.
+export const NotificationPanelClose = PopoverPrimitive.Close;
 
 export type NotificationPanelContentProps = ComponentProps<typeof PopoverPrimitive.Content> & {
   onReadAll: () => void;
