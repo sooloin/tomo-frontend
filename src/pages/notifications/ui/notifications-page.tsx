@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 
 import {
   formatNotificationTime,
@@ -40,7 +39,9 @@ function NotificationListSkeleton() {
 
 export function NotificationsPage() {
   const navigate = useNavigate();
-  const [filter, setFilter] = useState<NotificationFilter>('all');
+  // 탭을 주소에 둬서 상세로 갔다가 뒤로 와도 보던 탭이 남는다(기록 화면과 같은 방식).
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filter: NotificationFilter = searchParams.get('filter') === 'unread' ? 'unread' : 'all';
   const list = useNotifications(
     filter === 'unread' ? { read: false, page: 0, size: PAGE_SIZE } : { page: 0, size: PAGE_SIZE },
   );
@@ -97,7 +98,7 @@ export function NotificationsPage() {
       <Segmented
         aria-label="알림 보기"
         value={filter}
-        onValueChange={(value) => setFilter(value as NotificationFilter)}
+        onValueChange={(value) => setSearchParams(value === 'unread' ? { filter: 'unread' } : {})}
         className="self-start"
       >
         <SegmentedItem value="all">전체</SegmentedItem>
