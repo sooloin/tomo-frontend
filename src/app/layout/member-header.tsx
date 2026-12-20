@@ -124,6 +124,9 @@ export function MemberHeader() {
         account={account}
         avatarSrc={profile?.profileImageUrl}
         hasUnread={!!unread.data && unread.data.totalElements > 0}
+        // 이미 받은 목록이 있으면 다시 받다 실패해도 그 목록을 보여 준다.
+        notificationsStatus={recent.data ? 'ready' : recent.isError ? 'error' : 'loading'}
+        onRetryNotifications={() => void recent.refetch()}
         notifications={recent.data?.notification.map((item) => {
           const notificationItem = (
             <NotificationItem
