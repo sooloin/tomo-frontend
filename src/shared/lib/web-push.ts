@@ -2,6 +2,7 @@ import { FIREBASE_WEB_CONFIG } from '../config/env';
 
 // 푸시를 받아 브라우저 알림을 띄우는 서비스 워커. public/push-sw.js와 이름을 맞춘다.
 const SERVICE_WORKER_URL = '/push-sw.js';
+const SERVICE_WORKER_READY_MS = 10_000;
 // 앱을 보고 있을 때 서비스 워커가 브라우저 알림 대신 화면으로 보내는 메시지 종류. push-sw.js와 맞춘다.
 const FOREGROUND_PUSH_MESSAGE = 'tomo-push';
 
@@ -50,7 +51,7 @@ export async function subscribeWebPush() {
   if (permission !== 'granted') throw new WebPushPermissionError(permission);
 
   const registration = await navigator.serviceWorker.register(SERVICE_WORKER_URL);
-  await navigator.serviceWorker.ready;
+  await waitForServiceWorker();
   const { messaging, instance } = await loadMessaging();
   // FID는 register의 결과가 아니라 onRegistered로 온다. register는 onRegistered를 부른 뒤에 끝난다.
   let fid: string | undefined;
@@ -69,6 +70,20 @@ export async function subscribeWebPush() {
   return fid;
 }
 
+// 서비스 워커 설치가 실패하면 ready가 끝나지 않아 저장 중 상태로 멈추므로 시간을 제한한다.
+function waitForServiceWorker() {
+  return new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error('서비스 워커가 준비되지 않았습니다.')),
+      SERVICE_WORKER_READY_MS,
+    );
+    void navigator.serviceWorker.ready.then(() => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
+}
+
 /** 이 브라우저의 FCM 등록과 푸시 구독을 푼다. 등록한 적이 없으면 아무것도 하지 않는다. */
 export async function unsubscribeWebPush() {
   if (!('serviceWorker' in navigator)) return;
@@ -85,7 +100,10 @@ export async function unsubscribeWebPush() {
 export function onForegroundPush(listener: () => void) {
   if (!('serviceWorker' in navigator)) return () => {};
   const handleMessage = (event: MessageEvent) => {
-    if ((event.data as { type?: unknown } | null)?.type === FOREGROUND_PUSH_MESSAGE) listener();
+    if ((event.data as { type?: unknown } | null)?.type !== FOREGROUND_PUSH_MESSAGE) return;
+    // 서비스 워커에 받았다고 알려야 브라우저 알림을 따로 띄우지 않는다.
+    event.ports[0]?.postMessage('ack');
+    listener();
   };
   navigator.serviceWorker.addEventListener('message', handleMessage);
   return () => navigator.serviceWorker.removeEventListener('message', handleMessage);
