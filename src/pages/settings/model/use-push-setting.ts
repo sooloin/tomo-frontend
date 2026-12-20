@@ -16,6 +16,9 @@ import {
   useUpdatePushRegistration,
 } from '../api/notification-settings-api';
 
+// 저장이 끝났다는 체크 표시를 보여 주는 시간
+const SAVED_VISIBLE_MS = 2_000;
+
 const FAILED_MESSAGE = '브라우저 푸시 설정을 바꾸지 못했어요. 다시 시도해 주세요';
 
 /**
@@ -26,6 +29,7 @@ const FAILED_MESSAGE = '브라우저 푸시 설정을 바꾸지 못했어요. �
 export function usePushSetting(profile: MyProfile) {
   const [availability, setAvailability] = useState<WebPushAvailability | null>(null);
   const [pending, setPending] = useState(false);
+  const [saved, setSaved] = useState(false);
   const updateSettings = useUpdateNotificationSettings();
   const updateRegistration = useUpdatePushRegistration();
 
@@ -37,11 +41,18 @@ export function usePushSetting(profile: MyProfile) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!saved) return;
+    const timer = setTimeout(() => setSaved(false), SAVED_VISIBLE_MS);
+    return () => clearTimeout(timer);
+  }, [saved]);
+
   const enabled =
     availability === 'granted' && profile.pushEnabled && profile.pushRegistrationVersion !== null;
 
   const change = async (next: boolean) => {
     setPending(true);
+    setSaved(false);
     try {
       if (next) {
         const fid = await subscribeWebPush();
@@ -59,6 +70,7 @@ export function usePushSetting(profile: MyProfile) {
         });
         await unsubscribeWebPush();
       }
+      setSaved(true);
     } catch (error) {
       if (error instanceof WebPushPermissionError) {
         // 권한 창을 닫기만 했으면(default) 그대로 두고, 막았으면 안내를 보여 준다.
@@ -74,5 +86,5 @@ export function usePushSetting(profile: MyProfile) {
     }
   };
 
-  return { availability, enabled, pending, change };
+  return { availability, enabled, pending, saved, change };
 }

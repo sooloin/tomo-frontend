@@ -1,7 +1,7 @@
 import { useId } from 'react';
 
 import { type MyProfile, useMyProfile } from '@/entities/user';
-import { Badge, Banner, Card, toast, Toggle } from '@/shared/ui';
+import { Badge, Banner, Card, Icon, toast, Toggle } from '@/shared/ui';
 
 import { useUpdateNotificationSettings } from '../api/notification-settings-api';
 import { usePushSetting } from '../model/use-push-setting';
@@ -38,7 +38,7 @@ const PUSH_DESCRIPTION = {
 // 브라우저 푸시. 피그마에 없어 시안으로 확인받는 행이다.
 // 권한이 막혔거나 지원하지 않는 브라우저에서도 화면은 그대로 쓰고, 토글만 막는다(노션 IA-047).
 function PushRow({ profile }: { profile: MyProfile }) {
-  const { availability, enabled, pending, change } = usePushSetting(profile);
+  const { availability, enabled, pending, saved, change } = usePushSetting(profile);
   const labelId = useId();
   const descriptionId = useId();
   const blocked = availability === 'unsupported' || availability === 'denied';
@@ -62,6 +62,16 @@ function PushRow({ profile }: { profile: MyProfile }) {
           </p>
         )}
       </div>
+      <span role="status" className="flex size-16 shrink-0 items-center justify-center">
+        {pending ? (
+          <span
+            aria-label="저장 중"
+            className="size-16 rounded-full border-2 border-bg-well border-t-accent-tomato motion-safe:animate-spin"
+          />
+        ) : saved ? (
+          <Icon name="check" aria-label="저장됨" className="size-16 text-status-done" />
+        ) : null}
+      </span>
       <Toggle
         aria-labelledby={labelId}
         aria-describedby={availability ? descriptionId : undefined}
