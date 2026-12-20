@@ -50,6 +50,27 @@ export function NotificationsPage() {
 
   const unreadCount = unread.data?.totalElements ?? 0;
   const groups = list.data ? groupNotifications(list.data.notification) : [];
+  // 안 읽은 개수를 아직 못 받았거나 실패했으면 받아 둔 목록에 안 읽은 알림이 있는지로 정한다.
+  const canReadAll = unread.data
+    ? unreadCount > 0
+    : (list.data?.notification.some((item) => !item.read) ?? false);
+  const loadError = list.isError && (
+    <Banner
+      tone="danger"
+      action={
+        <button
+          type="button"
+          onClick={() => void list.refetch()}
+          disabled={list.isFetching}
+          className="shrink-0 cursor-pointer rounded-sm text-label-bold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus disabled:cursor-default disabled:text-text-disabled"
+        >
+          {list.isFetching ? '불러오는 중' : '다시 시도'}
+        </button>
+      }
+    >
+      알림을 불러오지 못했어요.
+    </Banner>
+  );
 
   return (
     <div className="mx-auto flex w-full max-w-[760px] flex-col gap-24 pt-48 pb-[96px]">
@@ -58,7 +79,7 @@ export function NotificationsPage() {
         <Button
           variant="ghost"
           icon="check"
-          disabled={unreadCount === 0 || readAll.isPending}
+          disabled={!canReadAll || readAll.isPending}
           onClick={() =>
             readAll.mutate(undefined, {
               onError: () =>
@@ -85,60 +106,52 @@ export function NotificationsPage() {
 
       {list.isPending ? (
         <NotificationListSkeleton />
-      ) : list.isError ? (
-        <Banner
-          tone="danger"
-          action={
-            <button
-              type="button"
-              onClick={() => void list.refetch()}
-              disabled={list.isFetching}
-              className="shrink-0 cursor-pointer rounded-sm text-label-bold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus disabled:cursor-default disabled:text-text-disabled"
-            >
-              {list.isFetching ? '불러오는 중' : '다시 시도'}
-            </button>
-          }
-        >
-          알림을 불러오지 못했어요.
-        </Banner>
+      ) : !list.data ? (
+        loadError
       ) : groups.length === 0 ? (
-        <Card className="p-0">
-          <EmptyState
-            icon="bell"
-            title={filter === 'unread' ? '안 읽은 알림이 없어요' : '알림이 없어요'}
-            description="To-do에 알림 시간을 정하면 여기로 알려드려요."
-          />
-        </Card>
+        <>
+          {loadError}
+          <Card className="p-0">
+            <EmptyState
+              icon="bell"
+              title={filter === 'unread' ? '안 읽은 알림이 없어요' : '알림이 없어요'}
+              description="To-do에 알림 시간을 정하면 여기로 알려드려요."
+            />
+          </Card>
+        </>
       ) : (
-        <Card className="gap-4 px-16 py-32">
-          {groups.map((group) => (
-            <section
-              key={group.label}
-              aria-labelledby={`notification-group-${group.label}`}
-              className="flex flex-col gap-4"
-            >
-              <h2
-                id={`notification-group-${group.label}`}
-                className="px-12 pt-8 pb-4 text-caption-bold text-text-muted"
+        <>
+          {loadError}
+          <Card className="gap-4 px-16 py-32">
+            {groups.map((group) => (
+              <section
+                key={group.label}
+                aria-labelledby={`notification-group-${group.label}`}
+                className="flex flex-col gap-4"
               >
-                {group.label}
-              </h2>
-              <ul className="flex flex-col gap-4">
-                {group.notifications.map((item) => (
-                  <li key={item.notificationId}>
-                    <NotificationItem
-                      type={item.type === 'TODO' ? 'todo' : 'system'}
-                      state={item.read ? 'read' : 'unread'}
-                      message={item.body}
-                      time={formatNotificationTime(item.createdAt)}
-                      onClick={() => openNotification(item)}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </Card>
+                <h2
+                  id={`notification-group-${group.label}`}
+                  className="px-12 pt-8 pb-4 text-caption-bold text-text-muted"
+                >
+                  {group.label}
+                </h2>
+                <ul className="flex flex-col gap-4">
+                  {group.notifications.map((item) => (
+                    <li key={item.notificationId}>
+                      <NotificationItem
+                        type={item.type === 'TODO' ? 'todo' : 'system'}
+                        state={item.read ? 'read' : 'unread'}
+                        message={item.body}
+                        time={formatNotificationTime(item.createdAt)}
+                        onClick={() => openNotification(item)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </Card>
+        </>
       )}
     </div>
   );

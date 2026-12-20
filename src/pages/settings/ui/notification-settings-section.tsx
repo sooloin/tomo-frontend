@@ -85,12 +85,13 @@ function PushRow({ profile }: { profile: MyProfile }) {
 
 /** 알림 설정(피그마 IA-047). 일정 알림은 바로 저장하고, 필수 시스템 알림은 끌 수 없다. */
 export function NotificationSettingsSection() {
-  const { data: profile, isPending, isError, isFetching, refetch } = useMyProfile();
+  const { data: profile, isPending, isFetching, refetch } = useMyProfile();
   const updateSettings = useUpdateNotificationSettings();
   const todoLabelId = useId();
 
   if (isPending) return <NotificationSettingsSkeleton />;
-  if (isError) {
+  // 한 번 받은 설정은 다시 받다 실패해도 그대로 보여 준다.
+  if (!profile) {
     return (
       <Banner
         tone="danger"
