@@ -22,6 +22,8 @@ export function dismissAlertToasts() {
 }
 
 export function alertToast(message: string, options: AlertToastOptions) {
+  // 최신 1개만 보여도 가려진 알림창은 남아 Tab으로 버튼에 갈 수 있으니 이전 것은 닫는다.
+  dismissAlertToasts();
   const important = options.important === true;
   const id = sonnerToast.custom(
     (id) => (
