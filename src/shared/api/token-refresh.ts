@@ -68,14 +68,16 @@ async function requestNewTokens(): Promise<string> {
     const tokens = response.data.data;
     if (!tokens) throw new Error('재발급 응답에 토큰이 없습니다.');
     // 재발급 중에 로그아웃·재로그인했다면 옛 세션 결과로 덮어쓰지 않는다.
-    if (!replaceSessionTokens(sessionId, tokens)) {
+    // 다른 탭에서 바뀐 것은 storage 이벤트가 늦게 올 수 있어 저장된 RT도 직접 비교한다.
+    if (getRefreshToken() !== refreshToken || !replaceSessionTokens(sessionId, tokens)) {
       throw new Error('재발급 중에 세션이 바뀌어 결과를 버렸습니다.');
     }
     return tokens.accessToken;
   } catch (error) {
     const apiError = toApiError(error);
-    const sameSession = useAuthSession.getState().sessionId === sessionId;
-    if (apiError && SESSION_ENDING_CODES.has(apiError.code) && sameSession) clearSession();
+    // 거절된 RT가 이미 새 RT로 바뀌었으면 새 로그인을 지우지 않는다.
+    const sameToken = getRefreshToken() === refreshToken;
+    if (apiError && SESSION_ENDING_CODES.has(apiError.code) && sameToken) clearSession(sessionId);
     throw apiError ?? error;
   }
 }

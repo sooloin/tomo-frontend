@@ -104,9 +104,18 @@ function endSessionInMemory() {
   }));
 }
 
-export function clearSession() {
+/**
+ * 세션을 끝내고 저장된 토큰을 지운다.
+ * 로그아웃처럼 응답을 기다린 뒤 부를 때는 시작할 때의 `sessionId`를 넘긴다.
+ * 그사이 다른 탭의 새 로그인으로 세션이 바뀌었으면 새 세션을 지우지 않는다.
+ */
+export function clearSession(sessionId = useAuthSession.getState().sessionId) {
+  const { sessionId: currentSessionId, loginId } = useAuthSession.getState();
+  if (currentSessionId !== sessionId) return;
+  // 다른 탭의 새 로그인이 저장됐지만 storage 이벤트가 아직 오지 않은 때는 이 탭만 끝낸다.
+  const ownsStoredSession = getStoredLoginId() === loginId;
   endSessionInMemory();
-  removeStoredSession();
+  if (ownsStoredSession) removeStoredSession();
 }
 
 /**
