@@ -32,8 +32,11 @@ jobs:
       VITE_FIREBASE_VAPID_KEY: ${{ vars.VITE_FIREBASE_VAPID_KEY }}
 
     steps:
+      # 이전 실행을 다시 돌려도 옛 커밋이 최신 배포를 덮지 않게 항상 develop 최신을 받는다.
       - name: 📥 코드 받기
         uses: actions/checkout@v7
+        with:
+          ref: develop
 
       # 값이 비어도 빌드는 성공해서, 막지 않으면 흰 화면이나 로그인 불가 상태로 배포된다.
       - name: 🔎 환경 변수 확인
@@ -48,6 +51,10 @@ jobs:
               missing=1
             fi
           done
+          if [[ "$VITE_API_BASE_URL" != https://* ]]; then
+            echo "::error::VITE_API_BASE_URL은 https://로 시작해야 합니다."
+            missing=1
+          fi
           exit "$missing"
 
       - name: 📦 pnpm 설치
