@@ -39,6 +39,9 @@ jobs:
       - name: 🔍 ESLint 검사
         run: pnpm lint
 
+      - name: 🎨 Prettier 검사
+        run: pnpm format:check
+
       - name: 🧱 FSD 구조 검사
         run: pnpm lint:fsd
 
