@@ -43,6 +43,7 @@ export function StatsOverview({ unit, date, onChange }: StatsOverviewProps) {
         date={date}
         onUnitChange={(next) => onChange(next, date)}
         onDateChange={(next) => onChange(unit, next)}
+        maxDate={new Date()}
       />
 
       <StatsSummaryCard
