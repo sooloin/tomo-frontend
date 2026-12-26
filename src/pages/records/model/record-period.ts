@@ -103,12 +103,15 @@ type RecordWeekGroup = {
 
 export function groupByWeek(
   sessions: FocusSessionListItem[],
-  dailySeconds: Record<string, number>,
+  dailySeconds: Partial<Record<string, number>>,
 ) {
   const weeks: RecordWeekGroup[] = [];
   for (const { date, sessions: daySessions } of groupByDay(sessions)) {
     const start = startOfWeek(date);
-    const focusSeconds = dailySeconds[toDateKey(date)];
+    // 통계는 한국 날짜로 집계한다. 기기 시간대가 달라 그날 값이 없으면 세션 시간을 더해 쓴다.
+    const focusSeconds =
+      dailySeconds[toDateKey(date)] ??
+      daySessions.reduce((sum, session) => sum + session.totalFocusMinutes * 60, 0);
     const day: RecordDaySummary = {
       date: toDateKey(date),
       sessionCount: daySessions.length,
