@@ -100,3 +100,16 @@ export const ReturnsFocusWithoutTrigger: Story = {
     await waitFor(() => expect(opener).toHaveFocus());
   },
 };
+
+/** macOS Safari처럼 클릭한 버튼이 포커스를 받지 않아도 그 버튼으로 돌아간다 */
+export const ReturnsFocusToUnfocusedOpener: Story = {
+  ...ReturnsFocusWithoutTrigger,
+  play: async ({ canvas }) => {
+    const opener = canvas.getByRole('button', { name: '세션 설정 열기' });
+    opener.click();
+    await expect(opener).not.toHaveFocus();
+    await screen.findByRole('dialog', { name: '세션 설정' });
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(opener).toHaveFocus());
+  },
+};
