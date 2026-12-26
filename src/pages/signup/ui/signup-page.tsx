@@ -85,7 +85,7 @@ function RequiredLabel({ children }: { children: string }) {
 export function SignupPage() {
   const navigate = useNavigate();
   const registerProfile = useRegisterProfile();
-  // 아직 입력한 적이 없으면 null. 처음 열었을 때는 미입력 오류를 보여 주지 않는다.
+  // 아직 입력칸을 쓰지 않았으면 null. 처음 열었을 때는 미입력 오류를 보여 주지 않는다.
   const [nicknameInput, setNicknameInput] = useState<string | null>(null);
   const [composing, setComposing] = useState(false);
   const [agreements, setAgreements] = useState(NO_AGREEMENTS);
@@ -204,6 +204,7 @@ export function SignupPage() {
           }}
           onCompositionStart={() => setComposing(true)}
           onCompositionEnd={() => setComposing(false)}
+          onBlur={() => setNicknameInput((input) => input ?? '')}
           status={nicknameField.status}
           helper={nicknameField.helper}
           disabled={isSubmitting}
