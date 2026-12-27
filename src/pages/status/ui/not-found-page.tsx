@@ -22,7 +22,7 @@ export function NotFoundPage() {
           <Button
             size="lg"
             icon="chevron-left"
-            onClick={() => (openedDirectly ? navigate('/') : navigate(-1))}
+            onClick={() => (openedDirectly ? navigate('/', { replace: true }) : navigate(-1))}
           >
             이전 페이지
           </Button>
