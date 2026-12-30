@@ -54,6 +54,10 @@ export async function getWebPushAvailability(): Promise<WebPushAvailability> {
 export async function subscribeWebPush() {
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') throw new WebPushPermissionError(permission);
+  // 지난 해제가 끝나기 전에 화면을 떠났으면 FCM 등록만 지워졌을 수 있다. 남은 것을 지우고 새 FID로 등록한다.
+  await unsubscribeWebPush().catch(() => {
+    // 지우지 못했어도 등록은 시도한다.
+  });
 
   const registration = await navigator.serviceWorker.register(SERVICE_WORKER_URL);
   await waitForServiceWorker();
