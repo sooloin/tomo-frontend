@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { apiClient, clearSession, isApiError, useAuthSession } from '@/shared/api';
+import { unsubscribeWebPush } from '@/shared/lib';
 
 import {
   clearOAuthRequest,
@@ -60,6 +61,10 @@ async function withdraw(provider: OAuthProvider, callbackParams: URLSearchParams
   // 서버가 모든 로그인 세션을 지웠으므로 이 기기의 토큰을 지운다. 세션 번호가 바뀌어 쿼리 캐시·알림도 함께 비워진다.
   clearSession(sessionId);
   clearOAuthRequest();
+  // 이 브라우저의 푸시 등록과 FID도 지운다. Firebase 응답이 늦어도 탈퇴 완료 안내가 멈추지 않게 기다리지 않는다.
+  void unsubscribeWebPush().catch(() => {
+    // 탈퇴는 이미 끝났다. 지우지 못한 FID는 이 브라우저의 다음 해제·로그아웃 때 다시 지운다.
+  });
 }
 
 function toFailure(error: unknown): WithdrawalFailure {
