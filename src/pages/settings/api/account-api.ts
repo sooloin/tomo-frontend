@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { myProfileQueryKey } from '@/entities/user';
 import { apiClient, clearSession, isApiError, useAuthSession } from '@/shared/api';
+import { unsubscribeWebPush } from '@/shared/lib';
 
 import type { UpdateProfileRequest } from '../model/account';
 
@@ -31,6 +32,10 @@ async function logout() {
   } finally {
     // 서버 응답과 상관없이 이 기기의 토큰은 지운다. 세션 번호가 바뀌어 쿼리 캐시·알림도 함께 비워진다.
     clearSession(sessionId);
+    // 이 브라우저의 푸시 등록과 FID도 지운다. Firebase 응답이 늦어도 로그아웃이 멈추지 않게 기다리지 않는다.
+    void unsubscribeWebPush().catch(() => {
+      // 로그아웃은 이미 끝났다. 지우지 못한 FID는 다음 해제·로그아웃 때 다시 지운다.
+    });
   }
 }
 
