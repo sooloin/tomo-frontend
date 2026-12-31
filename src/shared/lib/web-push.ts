@@ -5,6 +5,8 @@ const SERVICE_WORKER_URL = '/push-sw.js';
 const SERVICE_WORKER_READY_MS = 10_000;
 // 앱을 보고 있을 때 서비스 워커가 브라우저 알림 대신 화면으로 보내는 메시지 종류. push-sw.js와 맞춘다.
 const FOREGROUND_PUSH_MESSAGE = 'tomo-push';
+// 푸시 해제를 시작하고 아직 끝내지 못했다는 표시. 해제가 끝나면 지운다.
+const CLEANUP_PENDING_KEY = 'tomo.pushCleanupPending';
 
 export type WebPushAvailability = 'unsupported' | NotificationPermission;
 
@@ -55,9 +57,12 @@ export async function subscribeWebPush() {
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') throw new WebPushPermissionError(permission);
   // 지난 해제가 끝나기 전에 화면을 떠났으면 FCM 등록만 지워졌을 수 있다. 남은 것을 지우고 새 FID로 등록한다.
-  await unsubscribeWebPush().catch(() => {
-    // 지우지 못했어도 등록은 시도한다.
-  });
+  // 표시가 없을 때도 지우면 다른 창에서 방금 켠 등록까지 지워진다.
+  if (localStorage.getItem(CLEANUP_PENDING_KEY)) {
+    await unsubscribeWebPush().catch(() => {
+      // 지우지 못했어도 등록은 시도한다.
+    });
+  }
 
   const registration = await navigator.serviceWorker.register(SERVICE_WORKER_URL);
   await waitForServiceWorker();
@@ -101,6 +106,7 @@ export async function unsubscribeWebPush() {
   if (!('serviceWorker' in navigator)) return;
   const registration = await navigator.serviceWorker.getRegistration(SERVICE_WORKER_URL);
   if (!registration) return;
+  localStorage.setItem(CLEANUP_PENDING_KEY, 'true');
   const { messaging, instance, deleteFid } = await loadMessaging();
   try {
     await messaging.unregister(instance);
@@ -113,6 +119,7 @@ export async function unsubscribeWebPush() {
     // 서비스 워커가 남아 있으면 다음 로그아웃 때 켠 적이 있다고 보고 FID를 새로 만들었다 지우게 된다.
     // FID 삭제가 실패하면 여기까지 오지 않으므로, 다음 해제 때 다시 지운다.
     await registration.unregister();
+    localStorage.removeItem(CLEANUP_PENDING_KEY);
   }
 }
 
